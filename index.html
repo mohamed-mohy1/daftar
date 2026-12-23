@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080b10">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="دفتر">
+<title>دفتر محمد</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="cairo-ar.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div class="mark">د</div>
+    <div class="brand">دفتر<small id="today">—</small></div>
+  </div>
+</header>
+
+<main>
+
+  <!-- الرئيسية -->
+  <section class="view" id="view-home">
+    <div class="card">
+      <div class="row">
+        <div>
+          <div class="k">النهاردة</div>
+          <div class="big" id="home-prayers">0<small>/5 صلوات</small></div>
+        </div>
+        <div style="text-align:end">
+          <div class="k">ورد القرآن</div>
+          <div class="big" id="home-quran">0<small>صفحة</small></div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="row">
+        <span class="k" id="home-adhkar">الأذكار 0/2</span>
+        <button class="btn sm ghost" data-go="worship">افتح العبادة</button>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card flat" style="margin:0">
+        <div class="k">حصص النهاردة</div>
+        <div class="big" id="home-lessons">0</div>
+      </div>
+      <div class="card flat" style="margin:0">
+        <div class="k">مهام مفتوحة</div>
+        <div class="big" id="home-tasks">0</div>
+      </div>
+    </div>
+
+    <div class="sec"><h2>فلوسي</h2><span class="meta" id="home-money-meta">—</span></div>
+    <div class="card" id="home-money"></div>
+
+    <div class="sec"><h2>أول ٣ مهام</h2><span class="meta"><button class="btn sm ghost" data-go="tasks">الكل</button></span></div>
+    <div class="card flat" id="home-toplists"></div>
+  </section>
+
+  <!-- الطلاب -->
+  <section class="view" id="view-students" hidden>
+    <div class="sec"><h2>الطلاب</h2><span class="meta" id="stu-meta"></span></div>
+    <div class="card">
+      <form class="form" id="stu-form">
+        <div class="form-inline">
+          <label class="field"><span>اسم الطالب</span><input name="name" placeholder="مثال: عمر" autocomplete="off" required></label>
+          <label class="field"><span>الأكاديمية</span><input name="academy" placeholder="مثال: أكاديمية النور" autocomplete="off"></label>
+        </div>
+        <button class="btn block" type="submit">إضافة طالب</button>
+      </form>
+    </div>
+    <div id="academies" class="chips" style="margin:4px 2px 6px"></div>
+    <div class="card flat" id="stu-list"></div>
+    <p class="hint">كل حصة بتتسجل على الطالب، ومجموع الأكاديمية هو مجموع حصص طلابها — الرقمين بيتحسبوا من نفس السجل.</p>
+  </section>
+
+  <!-- العبادة -->
+  <section class="view" id="view-worship" hidden>
+    <div class="sec"><h2>النهاردة</h2><span class="meta" id="wor-meta"></span></div>
+    <div class="card">
+      <div class="grid5" id="wor-prayers"></div>
+      <div class="divider"></div>
+      <div class="grid2" id="wor-adhkar"></div>
+      <div class="divider"></div>
+      <div class="row">
+        <span class="k">ورد القرآن</span>
+        <div class="row" style="gap:8px">
+          <button class="btn icon" data-quran="-1">−</button>
+          <div class="big" id="wor-quran" style="font-size:24px">0</div>
+          <button class="btn icon" data-quran="1">+</button>
+        </div>
+      </div>
+      <p class="hint">اضغط + أو − لكل صفحة، والرقم بيتحفظ على طول.</p>
+    </div>
+    <div class="sec"><h2>آخر ٧ أيام</h2><span class="meta" id="wor-week-meta"></span></div>
+    <div class="week" id="wor-week"></div>
+  </section>
+
+  <!-- الشغل -->
+  <section class="view" id="view-work" hidden>
+    <div class="sec"><h2>فلوسي</h2><span class="meta" id="money-meta"></span></div>
+    <div class="card" id="money-card"></div>
+    <div class="card">
+      <form class="form" id="money-form">
+        <div class="form-inline">
+          <label class="field"><span>النوع</span>
+            <select name="type"><option value="in">دخل</option><option value="out">مصروف</option></select>
+          </label>
+          <label class="field"><span>المبلغ</span><input name="amount" type="number" inputmode="numeric" min="0" placeholder="0" required></label>
+        </div>
+        <label class="field"><span>البيان</span><input name="note" placeholder="مثال: حصة عمر" autocomplete="off"></label>
+        <button class="btn block" type="submit">تسجيل</button>
+      </form>
+    </div>
+
+    <div class="sec"><h2>شغلي</h2><span class="meta">المشاريع</span></div>
+    <div class="card flat" id="projects"></div>
+    <div class="card">
+      <form class="form" id="proj-form">
+        <div class="form-inline">
+          <label class="field"><span>المشروع</span><input name="name" placeholder="سلسلة الحروف" autocomplete="off" required></label>
+          <label class="field"><span>الهدف</span><input name="goal" type="number" inputmode="numeric" min="0" placeholder="28"></label>
+        </div>
+        <button class="btn block ghost" type="submit">إضافة مشروع</button>
+      </form>
+    </div>
+
+    <div class="sec"><h2>التقديمات والوظائف</h2><span class="meta" id="apps-meta"></span></div>
+    <div class="card flat" id="apps-list"></div>
+    <div class="card">
+      <form class="form" id="app-form">
+        <div class="form-inline">
+          <label class="field"><span>الجهة</span><input name="org" placeholder="اسم الأكاديمية أو الشركة" autocomplete="off" required></label>
+          <label class="field"><span>الوظيفة</span><input name="role" placeholder="مدرّس عربي" autocomplete="off"></label>
+        </div>
+        <label class="field"><span>الحالة</span>
+          <select name="status">
+            <option>مقدّم</option><option>مقابلة</option><option>مقبول</option><option>مرفوض</option>
+          </select>
+        </label>
+        <button class="btn block ghost" type="submit">إضافة تقديم</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- المهام -->
+  <section class="view" id="view-tasks" hidden>
+    <div class="sec"><h2>المهام</h2><span class="meta" id="tasks-meta"></span></div>
+    <div class="card">
+      <form class="form" id="task-form">
+        <label class="field"><span>مهمة جديدة</span><input name="text" placeholder="اكتب المهمة" autocomplete="off" required></label>
+        <button class="btn block" type="submit">إضافة</button>
+      </form>
+    </div>
+    <div class="card flat" id="tasks-list"></div>
+
+    <div class="sec"><h2>أفكار</h2><span class="meta" id="ideas-meta"></span></div>
+    <div class="card">
+      <form class="form" id="idea-form">
+        <label class="field"><span>فكرة</span><input name="text" placeholder="فكرة تستحق التسجيل" autocomplete="off" required></label>
+        <button class="btn block ghost" type="submit">احفظ الفكرة</button>
+      </form>
+    </div>
+    <div class="card flat" id="ideas-list"></div>
+  </section>
+
+</main>
+
+<nav class="tabs" id="tabs">
+  <button data-view="home" class="on">
+    <svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg>
+    <span>الرئيسية</span>
+  </button>
+  <button data-view="students">
+    <svg viewBox="0 0 24 24"><path d="M3 9l9-4 9 4-9 4zM7 11.2V16c0 1.4 2.2 2.8 5 2.8s5-1.4 5-2.8v-4.8"/></svg>
+    <span>الطلاب</span>
+  </button>
+  <button data-view="worship">
+    <svg viewBox="0 0 24 24"><path d="M15.5 3a7.5 7.5 0 1 0 3.6 12.7A8.5 8.5 0 0 1 15.5 3z"/></svg>
+    <span>العبادة</span>
+  </button>
+  <button data-view="work">
+    <svg viewBox="0 0 24 24"><path d="M4 8h16v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM9 8V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+    <span>الشغل</span>
+  </button>
+  <button data-view="tasks">
+    <svg viewBox="0 0 24 24"><path d="M5 4h14a1 1 0 0 1 1 1v15l-8-4-8 4V5a1 1 0 0 1 1-1z"/></svg>
+    <span>المهام</span>
+  </button>
+</nav>
+
+<div class="toast" id="toast" hidden><b></b></div>
+
+<script src="app.js"></script>
+</body>
+</html>
