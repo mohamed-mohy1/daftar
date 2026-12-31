@@ -1,10 +1,14 @@
-var CACHE = 'daftar-v3';
+var CACHE = 'daftar-v4';
 var FILES = ['./', './index.html', './app.css', './app.js', './manifest.webmanifest',
   './cairo-ar.woff2', './cairo-latin.woff2', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) {
-    return c.addAll(FILES).catch(function () {});
+    return Promise.all(FILES.map(function (f) {
+      return fetch(new Request(f, { cache: 'reload' })).then(function (r) {
+        if (r && r.ok) return c.put(f, r);
+      }).catch(function () {});
+    }));
   }).then(function () { return self.skipWaiting(); }));
 });
 
