@@ -68,6 +68,18 @@
     var h = Math.floor(num(m) / 60), mm = num(m) % 60;
     return ('0' + h).slice(-2) + ':' + ('0' + mm).slice(-2);
   }
+  function countUnit(n, one, two, few) {
+    n = num(n);
+    if (n === 1) return one;
+    if (n === 2) return two;
+    if (n >= 3 && n <= 10) return few;
+    return one;
+  }
+  function hoursUnit(mins) {
+    var h = num(mins) / 60;
+    if (Math.abs(h - Math.round(h)) > 0.001) return 'ساعة';
+    return countUnit(h, 'ساعة', 'ساعتين', 'ساعات');
+  }
   function monthTotals() {
     var mk = monthOf(dkey()), n = 0, mins = 0;
     S.lessons.forEach(function (l) {
@@ -169,7 +181,7 @@
       minsAcademy[a] = (minsAcademy[a] || 0) + num(l.min);
     });
     $('stu-meta').textContent = S.students.length
-      ? S.students.length + ' طالب · ' + S.lessons.length + ' حصة · ' + hrs(totalMins)
+      ? S.students.length + ' طالب · ' + S.lessons.length + ' ' + countUnit(S.lessons.length, 'حصة', 'حصتين', 'حصص') + ' · ' + hrs(totalMins)
       : '';
 
     /* ملخص الشهر */
@@ -180,12 +192,12 @@
       mo.innerHTML =
         '<div class="k">حصص ' + MONTHS[new Date().getMonth()] + ' — الشهر ده</div>' +
         '<div class="row" style="margin-top:4px">' +
-          '<div class="big">' + mt.n + '<small>حصة</small></div>' +
-          '<div class="big" style="font-size:24px">' + mt.hours + '<small>ساعة</small></div>' +
+          '<div class="big">' + mt.n + '<small>' + countUnit(mt.n, 'حصة', 'حصتين', 'حصص') + '</small></div>' +
+          '<div class="big" style="font-size:24px">' + mt.hours + '<small>' + hoursUnit(mt.mins) + '</small></div>' +
         '</div>' +
         '<div class="divider"></div>' +
         '<div class="row"><span class="k">الإجمالي كله</span>' +
-        '<span class="k">' + S.lessons.length + ' حصة · ' + hrs(allMins) + '</span></div>';
+        '<span class="k">' + S.lessons.length + ' ' + countUnit(S.lessons.length, 'حصة', 'حصتين', 'حصص') + ' · ' + hrs(allMins) + '</span></div>';
     }
 
     var acads = Object.keys(perAcademy);
@@ -197,7 +209,7 @@
     var lkey = function (l) { return String(l.date || '') + '-' + ('000' + num(l.at)).slice(-3) + '-' + String(l.id || ''); };
     var recent = S.lessons.slice().sort(function (a, b) { return lkey(a) < lkey(b) ? 1 : -1; });
     var lm = $('stu-lessons-meta'), ll = $('stu-lessons');
-    if (lm) lm.textContent = S.lessons.length ? 'آخر ' + Math.min(10, S.lessons.length) + ' من ' + S.lessons.length + ' حصة' : '';
+    if (lm) lm.textContent = S.lessons.length ? 'آخر ' + Math.min(10, S.lessons.length) + ' من ' + S.lessons.length + ' ' + countUnit(S.lessons.length, 'حصة', 'حصتين', 'حصص') : '';
     if (ll) {
       if (!S.lessons.length) {
         ll.innerHTML = emptyState('🗓️', 'لسه مفيش حصص مسجلة', 'دوس «سجّل حصة» على اسم الطالب، وكل حصة بتتحسب لوحدها.');
@@ -223,7 +235,7 @@
       var n = perStudent[s.id] || 0, m = minsStudent[s.id] || 0, mn = monthStudent[s.id] || 0;
       return '<div class="item" style="display:block">' +
         '<div class="row"><div class="grow"><div class="t">' + esc(s.name) + '</div>' +
-        '<div class="s">' + esc(s.academy || 'بدون أكاديمية') + ' · ' + n + ' حصة · ' + hrs(m) +
+        '<div class="s">' + esc(s.academy || 'بدون أكاديمية') + ' · ' + n + ' ' + countUnit(n, 'حصة', 'حصتين', 'حصص') + ' · ' + hrs(m) +
         (mn ? ' · الشهر ده ' + mn : '') + '</div></div>' +
         '<div class="n">' + n + '<small>حصة</small></div></div>' +
         '<div class="row" style="justify-content:flex-start;gap:8px;margin-top:10px;flex-wrap:wrap">' +
@@ -338,7 +350,7 @@
     todayList.forEach(function (l) { todayMins += num(l.min); });
     $('home-lessons').innerHTML = todayList.length + (todayList.length ? '<small>' + hrs(todayMins) + '</small>' : '');
     var mt2 = monthTotals(), hm = $('home-month');
-    if (hm) hm.textContent = 'الشهر ده: ' + mt2.n + ' حصة · ' + mt2.hours + ' ساعة';
+    if (hm) hm.textContent = 'الشهر ده: ' + mt2.n + ' ' + countUnit(mt2.n, 'حصة', 'حصتين', 'حصص') + ' · ' + mt2.hours + ' ' + hoursUnit(mt2.mins);
     $('home-tasks').textContent = S.tasks.filter(function (t) { return !t.done; }).length;
 
     var t = moneyTotals();
