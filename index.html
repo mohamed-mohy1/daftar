@@ -49,6 +49,7 @@
       <div class="card flat" style="margin:0">
         <div class="k">حصص النهاردة</div>
         <div class="big" id="home-lessons">0</div>
+        <div class="k" id="home-month" style="margin-top:4px">—</div>
       </div>
       <div class="card flat" style="margin:0">
         <div class="k">مهام مفتوحة</div>
@@ -66,6 +67,7 @@
   <!-- الطلاب -->
   <section class="view" id="view-students" hidden>
     <div class="sec"><h2>الطلاب</h2><span class="meta" id="stu-meta"></span></div>
+    <div class="card" id="stu-month"></div>
     <div class="card">
       <form class="form" id="stu-form">
         <div class="form-inline">
@@ -77,7 +79,9 @@
     </div>
     <div id="academies" class="chips" style="margin:4px 2px 6px"></div>
     <div class="card flat" id="stu-list"></div>
-    <p class="hint">كل حصة بتتسجل على الطالب، ومجموع الأكاديمية هو مجموع حصص طلابها — الرقمين بيتحسبوا من نفس السجل.</p>
+    <div class="sec"><h2>آخر الحصص</h2><span class="meta" id="stu-lessons-meta"></span></div>
+    <div class="card flat" id="stu-lessons"></div>
+    <p class="hint">كل حصة بتتسجل على الطالب بتاريخها، ومجموع الشهر هو مجموع حصص الطلاب — الرقمين بيتحسبوا من نفس السجل.</p>
   </section>
 
   <!-- العبادة -->
