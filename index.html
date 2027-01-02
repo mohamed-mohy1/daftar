@@ -75,7 +75,12 @@
           <label class="field"><span>اسم الطالب</span><input name="name" placeholder="مثال: عمر" autocomplete="off" required></label>
           <label class="field"><span>الأكاديمية</span><input name="academy" placeholder="مثال: أكاديمية النور" autocomplete="off"></label>
         </div>
-        <label class="field"><span>سعر الحصة (ج.م) — اختياري</span><input name="price" type="number" inputmode="numeric" min="0" placeholder="0"></label>
+        <div class="form-inline">
+          <label class="field"><span>سعر الحصة — اختياري</span><input name="price" type="number" inputmode="numeric" min="0" placeholder="0"></label>
+          <label class="field"><span>العملة</span>
+            <select name="cur"><option value="EGP">جنيه (ج.م)</option><option value="USD">دولار ($)</option></select>
+          </label>
+        </div>
         <button class="btn block" type="submit">إضافة طالب</button>
       </form>
     </div>
@@ -107,6 +112,9 @@
           <label class="field"><span>السعر</span><input name="price" type="number" inputmode="numeric" min="0" placeholder="0"></label>
           <label class="field"><span>المدفوع</span><input name="paid" type="number" inputmode="numeric" min="0" placeholder="0"></label>
         </div>
+        <label class="field"><span>العملة</span>
+          <select name="cur"><option value="EGP">جنيه (ج.م)</option><option value="USD">دولار ($)</option></select>
+        </label>
         <button class="btn block" type="submit" id="lesson-submit">أضف الحصة</button>
         <button class="btn block ghost" type="button" id="lesson-cancel" hidden>إلغاء التعديل</button>
       </form>
@@ -115,7 +123,7 @@
       <div class="tblwrap" id="tbl-wrap"></div>
     </div>
     <div class="totals" id="tbl-totals"></div>
-    <p class="hint">الجدول بيتزحلق يمين وشمال — اسحب عشان تشوف السعر والمدفوع والمتبقي.</p>
+    <p class="hint">الجدول بيتزحلق يمين وشمال — اسحب عشان تشوف السعر والمدفوع والمتبقي. كل عملة بتتحسب لوحدها.</p>
 
     <div class="sec"><h2>المواعيد</h2><span class="meta" id="appt-meta"></span></div>
     <div class="card">

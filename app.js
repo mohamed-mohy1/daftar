@@ -17,6 +17,9 @@
     return isNaN(n) ? 0 : n;
   }
   function money(n) { return Math.round(num(n)).toLocaleString('en-US'); }
+  function curOf(x) { return (x && x.cur) === 'USD' ? 'USD' : 'EGP'; }
+  function curSym(c) { return c === 'USD' ? '$' : 'ج.م'; }
+  function moneyCur(n, c) { return money(n) + ' ' + curSym(c); }
   function hrs(mins) {
     var h = num(mins) / 60;
     if (!h) return '0 ساعة';
@@ -48,9 +51,10 @@
     out.lessons.forEach(function (l) {
       if (l.topic === undefined) l.topic = '';
       l.price = num(l.price); l.paid = num(l.paid);
+      l.cur = l.cur === 'USD' ? 'USD' : 'EGP';
       if (l.min === undefined) l.min = 60;
     });
-    out.students.forEach(function (s) { s.price = num(s.price); });
+    out.students.forEach(function (s) { s.price = num(s.price); s.cur = s.cur === 'USD' ? 'USD' : 'EGP'; });
     return out;
   }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
@@ -106,7 +110,7 @@
   }
 
   /* ===== بيانات البداية ===== */
-  var SEED = 'alim-2';
+  var SEED = 'alim-3';
   function seed() {
     if (S.seed === SEED) return;
     var sid = null, i;
@@ -129,6 +133,17 @@
       var dup = null;
       S.appointments.forEach(function (a) { if (a.student === sid && a.date === p[0]) dup = a; });
       if (!dup) S.appointments.push({ id: 'ap-' + p[0], student: sid, date: p[0], at: p[1], done: false });
+    });
+    /* سعر حصة آليم: ٤ دولار (قاله على تليجرام ٢/١) */
+    var alim = stuById(sid);
+    if (alim) {
+      if (!num(alim.price)) { alim.price = 4; alim.cur = 'USD'; }
+      if (!alim.cur) alim.cur = 'USD';
+    }
+    S.lessons.forEach(function (l) {
+      if (l.student !== sid) return;
+      if (!num(l.price)) { l.price = 4; l.cur = 'USD'; }
+      if (!l.cur) l.cur = 'USD';
     });
     S.seed = SEED;
     save();
@@ -230,7 +245,7 @@
       return '<div class="item" style="display:block">' +
         '<div class="row"><div class="grow"><div class="t">' + esc(s.name) + '</div>' +
         '<div class="s">' + esc(s.academy || 'بدون أكاديمية') + ' · ' + n + ' ' + countUnit(n, 'حصة', 'حصتين', 'حصص') + ' · ' + hrs(m) +
-        (num(s.price) ? ' · الحصة ' + money(s.price) + ' ج.م' : '') +
+        (num(s.price) ? ' · الحصة ' + moneyCur(num(s.price), curOf(s)) : '') +
         (mn ? ' · الشهر ده ' + mn : '') + '</div></div>' +
         '<div class="n">' + n + '<small>حصة</small></div></div>' +
         '<div class="row" style="justify-content:flex-start;gap:8px;margin-top:10px;flex-wrap:wrap">' +
@@ -261,16 +276,16 @@
       wrap.innerHTML = '<table class="tbl"><thead><tr>' +
         '<th>التاريخ</th><th>الطالب</th><th>الموضوع</th><th>المدة</th><th>السعر</th><th>المدفوع</th><th>المتبقي</th><th></th>' +
         '</tr></thead><tbody>' + rows.map(function (l) {
-          var st = stuById(l.student), rem = remainOf(l), price = num(l.price), paid = num(l.paid);
+          var st = stuById(l.student), rem = remainOf(l), price = num(l.price), paid = num(l.paid), cur = curOf(l);
           return '<tr>' +
             '<td><div class="d1">' + fmtDate(l.date) + '</div>' +
               '<div class="d2">' + (l.at === undefined || l.at === null ? '' : fmtTime(l.at)) + '</div></td>' +
             '<td>' + esc(st ? st.name : 'طالب') + '</td>' +
             '<td class="topic">' + (l.topic ? esc(l.topic) : '<span class="mut">—</span>') + '</td>' +
             '<td>' + durLabel(l.min) + '</td>' +
-            '<td>' + (price ? money(price) : '<span class="mut">—</span>') + '</td>' +
-            '<td class="' + (paid ? 'pos' : '') + '">' + (paid ? money(paid) : '<span class="mut">—</span>') + '</td>' +
-            '<td class="' + (price ? (rem ? 'neg' : 'pos') : '') + '">' + (price ? (rem ? money(rem) : 'خلص') : '<span class="mut">—</span>') + '</td>' +
+            '<td>' + (price ? moneyCur(price, cur) : '<span class="mut">—</span>') + '</td>' +
+            '<td class="' + (paid ? 'pos' : '') + '">' + (paid ? moneyCur(paid, cur) : '<span class="mut">—</span>') + '</td>' +
+            '<td class="' + (price ? (rem ? 'neg' : 'pos') : '') + '">' + (price ? (rem ? moneyCur(rem, cur) : 'خلص') : '<span class="mut">—</span>') + '</td>' +
             '<td><div class="btns">' +
               '<button class="mini" data-editlesson="' + l.id + '">✎</button>' +
               '<button class="mini" data-dellesson="' + l.id + '">×</button>' +
@@ -278,14 +293,26 @@
           '</tr>';
         }).join('') + '</tbody></table>';
     }
-    var n = rows.length, mins = 0, price = 0, paid = 0;
-    rows.forEach(function (l) { mins += num(l.min); price += num(l.price); paid += num(l.paid); });
-    var rem = Math.max(0, price - paid);
-    tot.innerHTML =
-      '<div class="t"><b>' + n + '</b><span>' + countUnit(n, 'حصة', 'حصتين', 'حصص') + '</span></div>' +
-      '<div class="t"><b>' + (Math.round(mins / 6) / 10) + '</b><span>' + hoursUnit(mins) + '</span></div>' +
-      '<div class="t' + (rem ? ' warn' : '') + '"><b>' + money(rem) + '</b><span>متبقي ج.م</span></div>';
-    var tm = $('tbl-meta'); if (tm) tm.textContent = n ? 'المدفوع ' + money(paid) + ' ج.م' : '';
+    var n = rows.length, mins = 0, byCur = {};
+    rows.forEach(function (l) {
+      mins += num(l.min);
+      var c = curOf(l);
+      if (!byCur[c]) byCur[c] = { price: 0, paid: 0 };
+      byCur[c].price += num(l.price);
+      byCur[c].paid += num(l.paid);
+    });
+    var cards = '<div class="t"><b>' + n + '</b><span>' + countUnit(n, 'حصة', 'حصتين', 'حصص') + '</span></div>' +
+      '<div class="t"><b>' + (Math.round(mins / 6) / 10) + '</b><span>' + hoursUnit(mins) + '</span></div>';
+    var paidTxt = [];
+    ['USD', 'EGP'].forEach(function (c) {
+      var b = byCur[c];
+      if (!b || (!b.price && !b.paid)) return;
+      var rem2 = Math.max(0, b.price - b.paid);
+      cards += '<div class="t' + (rem2 ? ' warn' : '') + '"><b>' + money(rem2) + ' ' + curSym(c) + '</b><span>متبقي</span></div>';
+      if (b.paid) paidTxt.push(moneyCur(b.paid, c));
+    });
+    tot.innerHTML = cards;
+    var tm = $('tbl-meta'); if (tm) tm.textContent = n ? (paidTxt.length ? 'المدفوع ' + paidTxt.join(' · ') : '') : '';
   }
 
   function renderAppts() {
@@ -331,8 +358,9 @@
   function addLesson(o) {
     var st = stuById(o.student);
     var price = num(o.price) || (st ? num(st.price) : 0);
-    if (st && !num(st.price) && price) st.price = price;
-    var l = { id: uid(), student: o.student, academy: (st && st.academy) || '', date: o.date, at: num(o.at), min: num(o.min) || 60, topic: o.topic || '', price: price, paid: num(o.paid) };
+    var cur = o.cur || (st ? curOf(st) : 'EGP');
+    if (st && !num(st.price) && price) { st.price = price; st.cur = cur; }
+    var l = { id: uid(), student: o.student, academy: (st && st.academy) || '', date: o.date, at: num(o.at), min: num(o.min) || 60, topic: o.topic || '', price: price, paid: num(o.paid), cur: cur };
     S.lessons.push(l);
     save();
     return l;
@@ -343,7 +371,7 @@
     S.lessons.forEach(function (l) { if (l.student === a.student && l.date === a.date && num(l.at) === num(a.at)) dup = l; });
     if (!dup) {
       var st = stuById(a.student);
-      addLesson({ student: a.student, date: a.date, at: num(a.at), min: 60, topic: '', price: st ? num(st.price) : 0, paid: 0 });
+      addLesson({ student: a.student, date: a.date, at: num(a.at), min: 60, topic: '', price: st ? num(st.price) : 0, paid: 0, cur: st ? curOf(st) : 'EGP' });
     }
     a.done = true;
     save();
@@ -368,6 +396,7 @@
     if (fld(f,'min').value !== mm) fld(f,'min').value = '60';
     fld(f,'topic').value = l.topic || '';
     fld(f,'price').value = num(l.price) || '';
+    fld(f,'cur').value = curOf(l);
     fld(f,'paid').value = num(l.paid) || '';
     $('lesson-submit').textContent = 'احفظ التعديل';
     $('lesson-cancel').hidden = false;
@@ -654,7 +683,7 @@
     e.preventDefault();
     var f = e.target, name = fld(f,'name').value.trim(), ac = fld(f,'academy').value.trim(), pr = num(fld(f,'price').value);
     if (!name) return;
-    S.students.push({ id: uid(), name: name, academy: ac, price: pr });
+    S.students.push({ id: uid(), name: name, academy: ac, price: pr, cur: fld(f,'cur').value || 'EGP' });
     save(); renderStudents(); renderHome();
     f.reset(); fld(f,'name').focus();
     toast('اتضاف ' + name);
@@ -713,18 +742,23 @@
         var st = stuById(fld(f,'student').value);
         l.student = fld(f,'student').value; l.date = date; l.at = at; l.min = mins;
         l.topic = fld(f,'topic').value.trim(); l.price = num(fld(f,'price').value); l.paid = num(fld(f,'paid').value);
+        l.cur = fld(f,'cur').value || 'EGP';
         l.academy = (st && st.academy) || '';
       });
       save(); stopEdit(); renderAll();
       toast('اتحفظ التعديل');
     } else {
-      addLesson({ student: fld(f,'student').value, date: date, at: at, min: mins, topic: fld(f,'topic').value.trim(), price: num(fld(f,'price').value), paid: num(fld(f,'paid').value) });
+      addLesson({ student: fld(f,'student').value, date: date, at: at, min: mins, topic: fld(f,'topic').value.trim(), price: num(fld(f,'price').value), paid: num(fld(f,'paid').value), cur: fld(f,'cur').value || 'EGP' });
       renderAll();
       fld(f,'topic').value = ''; fld(f,'paid').value = '';
       toast('اتسجلت حصة ' + durLabel(mins));
     }
   });
   $('lesson-cancel').addEventListener('click', function () { stopEdit(); });
+  $('lesson-student').addEventListener('change', function () {
+    var st = stuById(this.value);
+    if (st) fld($('lesson-form'),'cur').value = curOf(st);
+  });
 
   $('appt-form').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -743,6 +777,7 @@
   renderAll();
   show('home');
   fld($('lesson-form'),'date').value = dkey();
+  fld($('lesson-form'),'cur').value = curOf(stuById(fld($('lesson-form'),'student').value));
   fld($('lesson-form'),'time').value = fmtTime(nowMin());
 
   if ('serviceWorker' in navigator) {

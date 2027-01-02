@@ -131,7 +131,7 @@ main{max-width:660px;margin:0 auto;padding:var(--pad) var(--pad) 0}
 .mini{width:30px;height:30px;flex:0 0 auto;border-radius:9px;background:rgba(255,255,255,.05);border:1px solid var(--line-2);
   color:var(--ink-2);font-size:14px;font-weight:700;display:grid;place-items:center;padding:0}
 .tbl-empty{padding:24px 14px}
-.totals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 4px}
+.totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:8px;margin:0 0 4px}
 .totals .t{border:1px solid var(--line);border-radius:12px;background:var(--bg-2);padding:10px 6px;text-align:center}
 .totals .t b{display:block;font-size:16px;font-weight:800;color:var(--accent-2);line-height:1.3}
 .totals .t span{font-size:10px;color:var(--muted);letter-spacing:.03em}
