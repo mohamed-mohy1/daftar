@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var BUILD = '1.3';
+  var BUILD = '1.4';
   var KEY = 'daftar.v1';
   var $ = function (id) { return document.getElementById(id); };
   function fld(f, n) { return f.querySelector('[name="' + n + '"]'); }
@@ -38,7 +38,7 @@
     return DAYS[d.getDay()] + '، ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' · نسخة ' + BUILD;
   }
 
-  var EMPTY = { students: [], lessons: [], appointments: [], worship: { days: {} }, tasks: [], ideas: [], money: [], apps: [], projects: [] };
+  var EMPTY = { students: [], lessons: [], appointments: [], series: [], worship: { days: {} }, tasks: [], ideas: [], money: [], apps: [], projects: [] };
   var S = load();
   function load() {
     var raw = null;
@@ -48,6 +48,7 @@
     for (var k in EMPTY) out[k] = o[k] === undefined ? JSON.parse(JSON.stringify(EMPTY[k])) : o[k];
     if (!out.worship.days) out.worship.days = {};
     if (!out.appointments) out.appointments = [];
+    if (!out.series) out.series = [];
     out.lessons.forEach(function (l) {
       if (l.topic === undefined) l.topic = '';
       l.price = num(l.price); l.paid = num(l.paid);
@@ -110,7 +111,7 @@
   }
 
   /* ===== بيانات البداية ===== */
-  var SEED = 'alim-3';
+  var SEED = 'alim-4';
   function seed() {
     if (S.seed === SEED) return;
     var sid = null, i;
@@ -145,8 +146,118 @@
       if (!num(l.price)) { l.price = 4; l.cur = 'USD'; }
       if (!l.cur) l.cur = 'USD';
     });
+    /* سلسلتين أسبوعيتين لآليم على نفس مواعيده (سبت ١١:٠٠ و أربع ١٦:١٥) */
+    if (!S.series.length) {
+      S.series.push({ id: 'sr-sat', student: sid, at: 11 * 60, min: 60, every: 1, days: [6], start: '2027-01-09', until: null, active: true, skipped: [], topic: '', price: 4, cur: 'USD' });
+      S.series.push({ id: 'sr-wed', student: sid, at: 16 * 60 + 15, min: 60, every: 1, days: [3], start: '2027-01-06', until: null, active: true, skipped: [], topic: '', price: 4, cur: 'USD' });
+    }
+    S.appointments.forEach(function (a) {
+      if (a.student !== sid || a.seriesId) return;
+      S.series.forEach(function (sr) {
+        if (a.date === sr.start) a.seriesId = sr.id;
+      });
+    });
     S.seed = SEED;
     save();
+  }
+
+  /* ===== السلاسل المتكررة ===== */
+  function hasApptFor(studentId, date) {
+    var hit = false;
+    S.appointments.forEach(function (a) { if (a.student === studentId && a.date === date) hit = true; });
+    if (hit) return true;
+    S.lessons.forEach(function (l) { if (l.student === studentId && l.date === date) hit = true; });
+    return hit;
+  }
+  function syncSeries() {
+    var horizon = addDays(dkey(), 56), changed = false;
+    S.series.forEach(function (sr) {
+      if (!sr.active) return;
+      var from = sr.start && sr.start > dkey() ? sr.start : dkey();
+      var to = sr.until && sr.until < horizon ? sr.until : horizon;
+      var k = from;
+      while (k <= to) {
+        var dow = parseKey(k).getDay();
+        var ok = (sr.days || []).indexOf(dow) >= 0;
+        if (ok && num(sr.every) === 2) {
+          var w0 = parseKey(startOfWeek(sr.start || k)), w1 = parseKey(startOfWeek(k));
+          ok = Math.round((w1 - w0) / 604800000) % 2 === 0;
+        }
+        if (ok && (sr.skipped || []).indexOf(k) < 0 && !hasApptFor(sr.student, k)) {
+          S.appointments.push({ id: uid(), student: sr.student, date: k, at: num(sr.at), done: false, seriesId: sr.id });
+          changed = true;
+        }
+        k = addDays(k, 1);
+      }
+    });
+    if (changed) save();
+  }
+  function seriesLabel(sr) {
+    var names = (sr.days || []).map(function (d) { return DAYS[d]; }).join(' و ');
+    return (num(sr.every) === 2 ? 'كل أسبوعين' : 'كل أسبوع') + ' · ' + names + ' · ' + fmtTime(sr.at) + ' · ' + durLabel(sr.min);
+  }
+  function renderSeries() {
+    var box = $('ser-list'); if (!box) return;
+    var list = S.series || [], meta = $('ser-meta');
+    if (meta) meta.textContent = list.length ? list.length + ' سلسلة' : '';
+    if (!list.length) {
+      box.innerHTML = emptyState('🔁', 'مفيش حصص متكررة', 'من فورم الحصة أو الموعد اختار «كل أسبوع» والسلسلة هتظهر لوحدها في التقويم.');
+      return;
+    }
+    box.innerHTML = '<div class="list">' + list.map(function (sr) {
+      var n = 0;
+      S.appointments.forEach(function (a) { if (a.seriesId === sr.id && !a.done && a.date >= dkey()) n++; });
+      return '<div class="item" style="display:block"><div class="row">' +
+        '<div class="grow"><div class="t">' + esc(stuName(sr.student)) + (sr.active ? '' : ' · موقوفة') + '</div>' +
+        '<div class="s">' + seriesLabel(sr) + ' · ' + n + ' موعد جاي</div></div>' +
+        '<div class="btns">' +
+          '<button class="btn sm ghost" data-sertoggle="' + sr.id + '">' + (sr.active ? 'وقّف' : 'شغّل') + '</button>' +
+          '<button class="mini" data-delser="' + sr.id + '">×</button>' +
+        '</div></div></div>';
+    }).join('') + '</div>';
+  }
+  function toggleSeries(id) {
+    S.series.forEach(function (sr) {
+      if (sr.id !== id) return;
+      sr.active = !sr.active;
+      if (!sr.active) {
+        S.appointments = S.appointments.filter(function (a) {
+          return !(a.seriesId === id && !a.done && a.date >= dkey());
+        });
+      }
+    });
+    save(); syncSeries(); renderAll();
+    toast('اتظبط التكرار');
+  }
+  function deleteSeries(id) {
+    S.series = S.series.filter(function (sr) { return sr.id !== id; });
+    S.appointments = S.appointments.filter(function (a) { return a.seriesId !== id; });
+    save(); renderAll();
+    toast('اتحذفت السلسلة');
+  }
+
+  /* أيام التكرار */
+  function renderDayChips() {
+    ['appt-days', 'lesson-days'].forEach(function (id) {
+      var box = $(id); if (!box) return;
+      box.innerHTML = DAYS.map(function (n, i) {
+        return '<button type="button" class="chip" data-wd="' + i + '">' + n + '</button>';
+      }).join('');
+    });
+  }
+  function pickedDays(wrapId, fallbackDow) {
+    var box = $(wrapId), out = [];
+    if (box) Array.prototype.forEach.call(box.querySelectorAll('[data-wd]'), function (b) {
+      if (b.classList.contains('on')) out.push(Number(b.getAttribute('data-wd')));
+    });
+    if (!out.length) out.push(fallbackDow);
+    return out;
+  }
+  function setDays(wrapId, days) {
+    var box = $(wrapId); if (!box) return;
+    Array.prototype.forEach.call(box.querySelectorAll('[data-wd]'), function (b) {
+      b.classList.toggle('on', days.indexOf(Number(b.getAttribute('data-wd'))) >= 0);
+    });
   }
 
   /* ===== العبادة ===== */
@@ -197,7 +308,7 @@
     return (st && st.academy) || 'بدون أكاديمية';
   }
   function renderStudents() {
-    fillStudentSelects(); renderTable(); renderAppts();
+    fillStudentSelects(); renderTable(); renderAppts(); renderCalendar();
     var perStudent = {}, perAcademy = {}, minsStudent = {}, minsAcademy = {}, totalMins = 0;
     var mk = monthOf(dkey()), monthStudent = {};
     S.students.forEach(function (s) { perStudent[s.id] = 0; minsStudent[s.id] = 0; monthStudent[s.id] = 0; });
@@ -325,11 +436,13 @@
     past.sort(function (a, b) { return apptKey(a) < apptKey(b) ? 1 : -1; });
     var upBox = $('appt-up'), pastBox = $('appt-past');
     if (!upBox || !pastBox) return;
-    upBox.innerHTML = up.length ? '<div class="list">' + up.map(function (a) {
+    upBox.innerHTML = up.length ? '<div class="list">' + up.slice(0, 8).map(function (a) {
       var st = stuById(a.student);
-      return '<div class="item appt"><div class="grow"><div class="when">' + fmtDate(a.date) + ' · ' + fmtTime(a.at) + '</div>' +
+      return '<div class="item appt"><div class="grow"><div class="when">' + fmtDate(a.date) + ' · ' + fmtTime(a.at) +
+        (a.changed ? '<span class="tag">معدّل</span>' : '') + '</div>' +
         '<div class="who">' + esc(st ? st.name : 'طالب') + '</div></div>' +
         '<button class="btn sm" data-apptdone="' + a.id + '">حصلت ✓</button>' +
+        '<button class="mini" data-editappt="' + a.id + '">✎</button>' +
         '<button class="mini" data-delappt="' + a.id + '">×</button></div>';
     }).join('') + '</div>' : emptyState('🗓️', 'مفيش مواعيد جاية', 'ضيف موعد من الفورم فوق، وهتلاقيه هنا.');
     pastBox.innerHTML = past.length ? '<div class="list">' + past.map(function (a) {
@@ -341,6 +454,105 @@
     }).join('') + '</div>' : emptyState('✓', 'مفيش مواعيد فاتت', 'أي موعد يعدّي من غير ما تسجّله هتلاقيه هنا.');
     var um = $('appt-up-meta'); if (um) um.textContent = up.length ? up.length + ' موعد' : '';
     var pm = $('appt-past-meta'); if (pm) pm.textContent = past.length ? past.length + ' موعد' : '';
+  }
+
+  /* ===== التقويم ===== */
+  var CAL = { view: 'month', anchor: dkey() };
+  var DOW = ['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'];
+  function parseKey(k) { var p = String(k || '').split('-'); return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])); }
+  function addDays(k, n) { var d = parseKey(k); d.setDate(d.getDate() + n); return dkey(d); }
+  function startOfWeek(k) { var d = parseKey(k); d.setDate(d.getDate() - ((d.getDay() + 1) % 7)); return dkey(d); }
+  function stuName(id) { var s = stuById(id); return s ? s.name : 'طالب'; }
+  function calItems(k) {
+    var out = [];
+    S.lessons.forEach(function (l) { if (l.date === k) out.push({ kind: 'lesson', at: num(l.at), l: l }); });
+    S.appointments.forEach(function (a) { if (!a.done && a.date === k) out.push({ kind: 'appt', at: num(a.at), a: a }); });
+    out.sort(function (x, y) { return num(x.at) - num(y.at); });
+    return out;
+  }
+  function calCounts(k) {
+    var it = calItems(k), n = 0, ap = 0, mins = 0;
+    it.forEach(function (x) { if (x.kind === 'lesson') { n++; mins += num(x.l.min); } else ap++; });
+    return { n: n, appt: ap, mins: mins };
+  }
+  function calPeriod() {
+    var out = [], i, k;
+    if (CAL.view === 'day') return [CAL.anchor];
+    if (CAL.view === 'week') { var s0 = startOfWeek(CAL.anchor); for (i = 0; i < 7; i++) out.push(addDays(s0, i)); return out; }
+    var a = parseKey(CAL.anchor);
+    var first = dkey(new Date(a.getFullYear(), a.getMonth(), 1));
+    var lastD = new Date(a.getFullYear(), a.getMonth() + 1, 0);
+    var e1 = addDays(startOfWeek(dkey(lastD)), 6);
+    k = startOfWeek(first);
+    while (k <= e1) { out.push(k); k = addDays(k, 1); }
+    return out;
+  }
+  function syncCalSeg() {
+    var box = $('cal-views'); if (!box) return;
+    Array.prototype.forEach.call(box.children, function (b) { b.classList.toggle('on', b.getAttribute('data-calview') === CAL.view); });
+  }
+  function renderCalendar() {
+    var body = $('cal-body'), title = $('cal-title'), meta = $('cal-meta');
+    if (!body) return;
+    var a = parseKey(CAL.anchor);
+    if (CAL.view === 'month') title.textContent = MONTHS[a.getMonth()] + ' ' + a.getFullYear();
+    else if (CAL.view === 'week') title.textContent = fmtDate(startOfWeek(CAL.anchor)) + ' – ' + fmtDate(addDays(startOfWeek(CAL.anchor), 6));
+    else title.textContent = DAYS[a.getDay()] + ' ' + a.getDate() + '/' + (a.getMonth() + 1) + '/' + a.getFullYear();
+
+    var html = '';
+    if (CAL.view === 'month') {
+      html = '<div class="cal-grid">' + DOW.map(function (d) { return '<div class="cal-dow">' + d + '</div>'; }).join('');
+      calPeriod().forEach(function (k) {
+        var c = calCounts(k), dots = '', i;
+        for (i = 0; i < Math.min(3, c.n); i++) dots += '<i class="dot lesson"></i>';
+        if (c.appt) dots += '<i class="dot appt"></i>';
+        html += '<button class="cal-cell' + (monthOf(k) !== monthOf(CAL.anchor) ? ' out' : '') + (k === dkey() ? ' today' : '') + (k === CAL.anchor ? ' sel' : '') + '" data-calday="' + k + '">' +
+          '<span class="dnum">' + Number(k.slice(8)) + '</span><span class="dots">' + dots + '</span></button>';
+      });
+      html += '</div>';
+    } else if (CAL.view === 'week') {
+      html = '<div class="cal-week">' + calPeriod().map(function (k) {
+        var it = calItems(k);
+        var pills = it.map(function (x) {
+          var sid2 = x.kind === 'appt' ? x.a.student : x.l.student;
+          return '<span class="pill' + (x.kind === 'appt' ? ' appt' : '') + '">' + fmtTime(x.at) + ' ' + esc(stuName(sid2)) + '</span>';
+        }).join('');
+        return '<button class="cal-row' + (k === dkey() ? ' today' : '') + '" data-calday="' + k + '">' +
+          '<span class="dname">' + DAYS[parseKey(k).getDay()] + '<small>' + Number(k.slice(8)) + '/' + Number(k.slice(5, 7)) + '</small></span>' +
+          '<span class="pills">' + (pills || '<span class="mut" style="font-size:11px;color:#5f6c7d">—</span>') + '</span></button>';
+      }).join('') + '</div>';
+    } else {
+      var it2 = calItems(CAL.anchor);
+      html = it2.length ? '<div class="list">' + it2.map(function (x) {
+        if (x.kind === 'appt') {
+          return '<div class="item appt"><div class="grow"><div class="when">' + fmtTime(x.at) + ' · موعد' +
+            (x.a.changed ? '<span class="tag">معدّل</span>' : '') + '</div>' +
+            '<div class="who">' + esc(stuName(x.a.student)) + '</div></div>' +
+            '<button class="btn sm" data-apptdone="' + x.a.id + '">حصلت ✓</button>' +
+            '<button class="mini" data-editappt="' + x.a.id + '">✎</button>' +
+            '<button class="mini" data-delappt="' + x.a.id + '">×</button></div>';
+        }
+        var l = x.l, cur = curOf(l), rem = remainOf(l);
+        return '<div class="item"><div class="grow"><div class="t">' + esc(stuName(l.student)) + ' · ' + durLabel(l.min) + '</div>' +
+          '<div class="s">' + fmtTime(l.at) + (l.topic ? ' · ' + esc(l.topic) : '') +
+          (num(l.price) ? ' · ' + moneyCur(num(l.price), cur) + (rem ? ' · متبقي ' + moneyCur(rem, cur) : ' · خلص') : '') + '</div></div>' +
+          '<button class="mini" data-editlesson="' + l.id + '">✎</button>' +
+          '<button class="mini" data-dellesson="' + l.id + '">×</button></div>';
+      }).join('') + '</div>' : emptyState('🗓️', 'مفيش حاجة في اليوم ده', 'مفيش حصص مسجلة ولا مواعيد على اليوم ده.');
+    }
+    body.innerHTML = html;
+
+    var days = calPeriod();
+    if (CAL.view === 'month') days = days.filter(function (k) { return monthOf(k) === monthOf(CAL.anchor); });
+    var n = 0, ap = 0, mins = 0;
+    days.forEach(function (k) { var c = calCounts(k); n += c.n; ap += c.appt; mins += c.mins; });
+    renderSeries();
+    if (meta) {
+      var label = CAL.view === 'day' ? 'اليوم' : CAL.view === 'week' ? 'الأسبوع' : 'الشهر';
+      meta.textContent = label + ': ' + n + ' ' + countUnit(n, 'حصة', 'حصتين', 'حصص') +
+        (mins ? ' · ' + (Math.round(mins / 6) / 10) + ' ' + hoursUnit(mins) : '') +
+        (ap ? ' · ' + ap + ' موعد' : '');
+    }
   }
 
   function fillStudentSelects() {
@@ -409,6 +621,9 @@
     fld(f,'lid').value = '';
     fld(f,'date').value = dkey();
     fld(f,'time').value = fmtTime(nowMin());
+    fld(f,'repeat').value = '0';
+    $('lesson-days-wrap').hidden = true;
+    setDays('lesson-days', []);
     fillStudentSelects();
     $('lesson-submit').textContent = 'أضف الحصة';
     $('lesson-cancel').hidden = true;
@@ -547,7 +762,7 @@
   }
 
   /* ===== التنقل ===== */
-  var VIEWS = ['home', 'students', 'worship', 'work', 'tasks'];
+  var VIEWS = ['home', 'students', 'calendar', 'worship', 'work', 'tasks'];
   var CURRENT = 'home';
   function show(v) {
     if (VIEWS.indexOf(v) < 0) v = 'home';
@@ -598,7 +813,7 @@
       return;
     }
     var el = e.target.closest && e.target.closest('[data-editlesson]');
-    if (el) { startEdit(el.getAttribute('data-editlesson')); return; }
+    if (el) { show('students'); startEdit(el.getAttribute('data-editlesson')); return; }
     var adn = e.target.closest && e.target.closest('[data-apptdone]');
     if (adn) {
       var apid = adn.getAttribute('data-apptdone'), ap = null;
@@ -606,13 +821,43 @@
       if (ap) apptToLesson(ap);
       return;
     }
+    var cv = e.target.closest && e.target.closest('[data-calview]');
+    if (cv) { CAL.view = cv.getAttribute('data-calview'); syncCalSeg(); renderCalendar(); return; }
+    var cnav = e.target.closest && e.target.closest('[data-calnav]');
+    if (cnav) {
+      var step = Number(cnav.getAttribute('data-calnav'));
+      if (CAL.view === 'day') CAL.anchor = addDays(CAL.anchor, step);
+      else if (CAL.view === 'week') CAL.anchor = addDays(CAL.anchor, 7 * step);
+      else { var ca = parseKey(CAL.anchor); CAL.anchor = dkey(new Date(ca.getFullYear(), ca.getMonth() + step, 1)); }
+      renderCalendar(); return;
+    }
+    var ct = e.target.closest && e.target.closest('[data-caltoday]');
+    if (ct) { CAL.anchor = dkey(); renderCalendar(); return; }
+    var cday = e.target.closest && e.target.closest('[data-calday]');
+    if (cday) { CAL.anchor = cday.getAttribute('data-calday'); CAL.view = 'day'; syncCalSeg(); renderCalendar(); return; }
     var dap = e.target.closest && e.target.closest('[data-delappt]');
     if (dap) {
-      var dpid = dap.getAttribute('data-delappt');
+      var dpid = dap.getAttribute('data-delappt'), dapRef = null;
+      S.appointments.forEach(function (a) { if (a.id === dpid) dapRef = a; });
+      if (dapRef && dapRef.seriesId) {
+        S.series.forEach(function (sr) {
+          if (sr.id !== dapRef.seriesId) return;
+          sr.skipped = sr.skipped || [];
+          if (sr.skipped.indexOf(dapRef.date) < 0) sr.skipped.push(dapRef.date);
+        });
+      }
       S.appointments = S.appointments.filter(function (a) { return a.id !== dpid; });
-      save(); renderAppts(); renderHome(); toast('اتشال الموعد');
+      save(); renderAll(); toast('اتشال الموعد');
       return;
     }
+    var eap = e.target.closest && e.target.closest('[data-editappt]');
+    if (eap) { startEditAppt(eap.getAttribute('data-editappt')); return; }
+    var wd = e.target.closest && e.target.closest('[data-wd]');
+    if (wd) { wd.classList.toggle('on'); return; }
+    var sert = e.target.closest && e.target.closest('[data-sertoggle]');
+    if (sert) { toggleSeries(sert.getAttribute('data-sertoggle')); return; }
+    var delser = e.target.closest && e.target.closest('[data-delser]');
+    if (delser) { deleteSeries(delser.getAttribute('data-delser')); return; }
     var un = e.target.closest && e.target.closest('[data-unlesson]');
     if (un) {
       var sid2 = un.getAttribute('data-unlesson'), last = -1, i;
@@ -748,7 +993,13 @@
       save(); stopEdit(); renderAll();
       toast('اتحفظ التعديل');
     } else {
-      addLesson({ student: fld(f,'student').value, date: date, at: at, min: mins, topic: fld(f,'topic').value.trim(), price: num(fld(f,'price').value), paid: num(fld(f,'paid').value), cur: fld(f,'cur').value || 'EGP' });
+      var lfSid = fld(f,'student').value, everyL = Number(fld(f,'repeat').value) || 0;
+      addLesson({ student: lfSid, date: date, at: at, min: mins, topic: fld(f,'topic').value.trim(), price: num(fld(f,'price').value), paid: num(fld(f,'paid').value), cur: fld(f,'cur').value || 'EGP' });
+      if (everyL) {
+        S.series.push({ id: uid(), student: lfSid, at: at, min: mins, every: everyL, days: pickedDays('lesson-days', parseKey(date).getDay()),
+          start: date, until: null, active: true, skipped: [], topic: fld(f,'topic').value.trim(), price: num(fld(f,'price').value), cur: fld(f,'cur').value || 'EGP' });
+        save(); syncSeries();
+      }
       renderAll();
       fld(f,'topic').value = ''; fld(f,'paid').value = '';
       toast('اتسجلت حصة ' + durLabel(mins));
@@ -760,20 +1011,85 @@
     if (st) fld($('lesson-form'),'cur').value = curOf(st);
   });
 
+  function stopEditAppt() {
+    var f = $('appt-form');
+    fld(f,'aid').value = '';
+    fld(f,'repeat').value = '0';
+    $('appt-days-wrap').hidden = true;
+    $('appt-submit').textContent = 'أضف موعد';
+    $('appt-cancel').hidden = true;
+    setDays('appt-days', []);
+  }
+  function startEditAppt(id) {
+    var a = null;
+    S.appointments.forEach(function (x) { if (x.id === id) a = x; });
+    if (!a) return;
+    var f = $('appt-form');
+    fld(f,'aid').value = id;
+    fld(f,'date').value = a.date;
+    fld(f,'time').value = fmtTime(a.at);
+    fillStudentSelects();
+    fld(f,'student').value = a.student;
+    fld(f,'repeat').value = '0';
+    $('appt-days-wrap').hidden = true;
+    $('appt-submit').textContent = 'احفظ التعديل';
+    $('appt-cancel').hidden = false;
+    show('calendar');
+    if (f.scrollIntoView) f.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
   $('appt-form').addEventListener('submit', function (e) {
     e.preventDefault();
     var f = e.target;
     if (!S.students.length) { toast('أضف طالب الأول'); return; }
     var tv = fld(f,'time').value, date = fld(f,'date').value || dkey();
     var at = tv ? (Number(tv.slice(0, 2)) * 60 + Number(tv.slice(3, 5))) : 12 * 60;
-    S.appointments.push({ id: uid(), student: fld(f,'student').value, date: date, at: at, done: false });
-    save(); renderAppts(); renderHome();
-    toast('اتضاف الموعد');
+    var sid = fld(f,'student').value, aid = fld(f,'aid').value;
+    if (aid) {
+      var ap = null;
+      S.appointments.forEach(function (x) { if (x.id === aid) ap = x; });
+      if (ap) {
+        var oldDate = ap.date;
+        ap.student = sid; ap.date = date; ap.at = at;
+        if (ap.seriesId) {
+          var sr = null;
+          S.series.forEach(function (y) { if (y.id === ap.seriesId) sr = y; });
+          if (sr) {
+            if (oldDate !== date) { sr.skipped = sr.skipped || []; if (sr.skipped.indexOf(oldDate) < 0) sr.skipped.push(oldDate); }
+            ap.changed = !((sr.days || []).indexOf(parseKey(date).getDay()) >= 0 && num(sr.at) === at && sr.student === sid);
+          }
+        }
+        save(); stopEditAppt(); syncSeries(); renderAll();
+        toast('اتحفظ الموعد');
+      }
+      return;
+    }
+    var every = Number(fld(f,'repeat').value) || 0, srId = null, st0 = stuById(sid);
+    if (every) {
+      srId = uid();
+      S.series.push({ id: srId, student: sid, at: at, min: 60, every: every, days: pickedDays('appt-days', parseKey(date).getDay()),
+        start: date, until: null, active: true, skipped: [], topic: '', price: st0 ? num(st0.price) : 0, cur: st0 ? curOf(st0) : 'EGP' });
+    }
+    S.appointments.push({ id: uid(), student: sid, date: date, at: at, done: false, seriesId: srId });
+    save(); stopEditAppt(); syncSeries(); renderAll();
+    toast(every ? 'اتضاف الموعد والسلسلة' : 'اتضاف الموعد');
+  });
+  $('appt-cancel').addEventListener('click', function () { stopEditAppt(); });
+  ['appt', 'lesson'].forEach(function (pre) {
+    $(pre + '-repeat').addEventListener('change', function () {
+      var on = Number(this.value) > 0;
+      $(pre + '-days-wrap').hidden = !on;
+      if (on) {
+        var dv = fld($(pre + '-form'), 'date').value || dkey();
+        setDays(pre + '-days', [parseKey(dv).getDay()]);
+      }
+    });
   });
 
   /* ===== تشغيل ===== */
   $('today').textContent = todayAr();
   seed();
+  renderDayChips();
+  syncSeries();
   renderAll();
   show('home');
   fld($('lesson-form'),'date').value = dkey();

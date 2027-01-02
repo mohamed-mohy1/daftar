@@ -115,6 +115,14 @@
         <label class="field"><span>العملة</span>
           <select name="cur"><option value="EGP">جنيه (ج.م)</option><option value="USD">دولار ($)</option></select>
         </label>
+        <label class="field"><span>تكرار</span>
+          <select name="repeat" id="lesson-repeat">
+            <option value="0">مش متكرر</option>
+            <option value="1">كل أسبوع</option>
+            <option value="2">كل أسبوعين</option>
+          </select>
+        </label>
+        <div class="field" id="lesson-days-wrap" hidden><span>أيام التكرار</span><div class="chips" id="lesson-days"></div></div>
         <button class="btn block" type="submit" id="lesson-submit">أضف الحصة</button>
         <button class="btn block ghost" type="button" id="lesson-cancel" hidden>إلغاء التعديل</button>
       </form>
@@ -125,6 +133,30 @@
     <div class="totals" id="tbl-totals"></div>
     <p class="hint">الجدول بيتزحلق يمين وشمال — اسحب عشان تشوف السعر والمدفوع والمتبقي. كل عملة بتتحسب لوحدها.</p>
 
+  </section>
+
+  <!-- الجدول -->
+  <section class="view" id="view-calendar" hidden>
+    <div class="sec"><h2>الجدول</h2><span class="meta" id="cal-meta"></span></div>
+    <div class="card">
+      <div class="seg" id="cal-views">
+        <button data-calview="day">يوم</button>
+        <button data-calview="week">أسبوع</button>
+        <button data-calview="month" class="on">شهر</button>
+      </div>
+      <div class="cal-nav">
+        <button class="mini" data-calnav="-1">‹</button>
+        <div class="cal-title" id="cal-title">—</div>
+        <button class="mini" data-calnav="1">›</button>
+      </div>
+      <div id="cal-body"></div>
+      <button class="btn sm ghost block" data-caltoday="1" style="margin-top:12px">النهاردة</button>
+    </div>
+    <div class="sec"><h2>الحصص المتكررة</h2><span class="meta" id="ser-meta"></span></div>
+    <div class="card flat" id="ser-list"></div>
+
+    <p class="hint">اضغط على أي يوم يفتحلك تفاصيله. النقط الذهبية حصص اتسجلت، والنقط المفرغة مواعيد جاية.</p>
+
     <div class="sec"><h2>المواعيد</h2><span class="meta" id="appt-meta"></span></div>
     <div class="card">
       <form class="form" id="appt-form">
@@ -133,7 +165,17 @@
           <label class="field"><span>الوقت</span><input name="time" type="time" required></label>
         </div>
         <label class="field"><span>الطالب</span><select name="student" id="appt-student"></select></label>
-        <button class="btn block ghost" type="submit">أضف موعد</button>
+        <input type="hidden" name="aid" value="">
+        <label class="field"><span>التكرار</span>
+          <select name="repeat" id="appt-repeat">
+            <option value="0">مش متكرر</option>
+            <option value="1">كل أسبوع</option>
+            <option value="2">كل أسبوعين</option>
+          </select>
+        </label>
+        <div class="field" id="appt-days-wrap" hidden><span>أيام التكرار</span><div class="chips" id="appt-days"></div></div>
+        <button class="btn block ghost" type="submit" id="appt-submit">أضف موعد</button>
+        <button class="btn block ghost" type="button" id="appt-cancel" hidden>إلغاء التعديل</button>
       </form>
     </div>
 
@@ -142,7 +184,7 @@
 
     <div class="sec"><h2>المواعيد اللي فاتت</h2><span class="meta" id="appt-past-meta"></span></div>
     <div class="card flat" id="appt-past"></div>
-    <p class="hint">كل صف في الجدول حصة اتسجلت. المواعيد اللي جاية بتظهر فوق، ولما تدوس «حصلت» بتتحول لحصة في الجدول لوحدها.</p>
+    <p class="hint">كل صف في جدول الحصص حصة اتسجلت. المواعيد الجاية شكلها مختلف، ولما تدوس «حصلت» بتتحول لحصة في الجدول لوحدها.</p>
   </section>
 
   <!-- العبادة -->
@@ -245,6 +287,10 @@
   <button data-view="students">
     <svg viewBox="0 0 24 24"><path d="M3 9l9-4 9 4-9 4zM7 11.2V16c0 1.4 2.2 2.8 5 2.8s5-1.4 5-2.8v-4.8"/></svg>
     <span>الطلاب</span>
+  </button>
+  <button data-view="calendar">
+    <svg viewBox="0 0 24 24"><path d="M4 6h16v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM8 3v4M16 3v4M4 10h16"/></svg>
+    <span>الجدول</span>
   </button>
   <button data-view="worship">
     <svg viewBox="0 0 24 24"><path d="M15.5 3a7.5 7.5 0 1 0 3.6 12.7A8.5 8.5 0 0 1 15.5 3z"/></svg>

@@ -90,7 +90,7 @@ main{max-width:660px;margin:0 auto;padding:var(--pad) var(--pad) 0}
 .day .d{font-size:10px;color:var(--muted)}
 .day .p{font-size:13px;font-weight:800;margin-top:2px}
 .day .q{font-size:10px;color:var(--muted)}
-.tabs{position:fixed;inset-inline:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);
+.tabs{position:fixed;inset-inline:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(6,1fr);
   background:rgba(8,11,16,.95);backdrop-filter:blur(18px);border-top:1px solid var(--line);
   padding-bottom:env(safe-area-inset-bottom)}
 .tabs button{position:relative;background:none;border:0;padding:10px 0 9px;display:grid;justify-items:center;gap:4px;
@@ -139,3 +139,39 @@ main{max-width:660px;margin:0 auto;padding:var(--pad) var(--pad) 0}
 .appt .when{font-size:12.5px;font-weight:800}
 .appt .who{font-size:11.5px;color:var(--muted);margin-top:2px}
 .appt .late{color:var(--warn)}
+
+/* ===== التقويم ===== */
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--bg-2);border:1px solid var(--line-2);border-radius:12px;padding:5px}
+.seg button{height:36px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-size:13px;font-weight:700}
+.seg button.on{background:linear-gradient(180deg,var(--accent-2),var(--accent));color:var(--accent-ink);font-weight:800}
+.cal-nav{display:flex;align-items:center;gap:10px;margin:14px 0 10px}
+.cal-title{flex:1;text-align:center;font-size:14.5px;font-weight:800;letter-spacing:.01em}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.cal-dow{text-align:center;font-size:10px;color:var(--muted);font-weight:700;padding-bottom:2px}
+.cal-cell{position:relative;aspect-ratio:1/1;border:1px solid var(--line);border-radius:10px;background:var(--bg-2);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;color:var(--ink-2)}
+.cal-cell .dnum{font-size:13px;font-weight:800}
+.cal-cell.out{opacity:.35}
+.cal-cell.today{border-color:var(--accent)}
+.cal-cell.sel{background:rgba(217,180,95,.12);border-color:rgba(217,180,95,.5)}
+.cal-cell .dots{display:flex;gap:3px;height:6px;align-items:center}
+.dot{width:5px;height:5px;border-radius:50%;display:block}
+.dot.lesson{background:var(--accent)}
+.dot.appt{border:1px solid var(--accent-2);background:transparent}
+.cal-week{display:grid;gap:6px}
+.cal-row{display:grid;grid-template-columns:66px 1fr;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);
+  border-radius:12px;background:var(--bg-2);text-align:start;color:var(--ink)}
+.cal-row.today{border-color:var(--accent)}
+.cal-row .dname{font-size:12px;font-weight:800;color:var(--ink-2)}
+.cal-row .dname small{display:block;font-size:10px;color:var(--muted);font-weight:600}
+.cal-row .pills{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start}
+.pill{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:999px;font-size:11px;font-weight:700;
+  background:rgba(217,180,95,.14);border:1px solid rgba(217,180,95,.32);color:var(--accent-2)}
+.pill.appt{background:transparent;border-style:dashed;border-color:rgba(242,221,169,.5);color:var(--ink-2)}
+.cal-day-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px}
+.cal-day-head .dh{font-size:14px;font-weight:800}
+.cal-day-head .dm{font-size:11px;color:var(--muted)}
+.appt .when{font-size:12.5px;font-weight:800}
+.chip.on{background:rgba(217,180,95,.18);border-color:rgba(217,180,95,.55);color:var(--accent-2)}
+.tag{display:inline-block;font-size:9.5px;font-weight:800;padding:1px 6px;border-radius:999px;background:rgba(240,179,87,.16);
+  border:1px solid rgba(240,179,87,.4);color:var(--warn);margin-inline-start:6px}
