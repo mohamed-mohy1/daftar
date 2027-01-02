@@ -128,7 +128,7 @@ main{max-width:660px;margin:0 auto;padding:var(--pad) var(--pad) 0}
 .tbl .pos{color:var(--ok)}
 .tbl .neg{color:var(--warn)}
 .tbl .btns{display:flex;gap:6px}
-.tbl .mini{width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.05);border:1px solid var(--line-2);
+.mini{width:30px;height:30px;flex:0 0 auto;border-radius:9px;background:rgba(255,255,255,.05);border:1px solid var(--line-2);
   color:var(--ink-2);font-size:14px;font-weight:700;display:grid;place-items:center;padding:0}
 .tbl-empty{padding:24px 14px}
 .totals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 4px}
