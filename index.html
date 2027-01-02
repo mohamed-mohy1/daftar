@@ -50,6 +50,7 @@
         <div class="k">حصص النهاردة</div>
         <div class="big" id="home-lessons">0</div>
         <div class="k" id="home-month" style="margin-top:4px">—</div>
+        <div class="k" id="home-next" style="margin-top:6px"></div>
       </div>
       <div class="card flat" style="margin:0">
         <div class="k">مهام مفتوحة</div>
@@ -74,14 +75,65 @@
           <label class="field"><span>اسم الطالب</span><input name="name" placeholder="مثال: عمر" autocomplete="off" required></label>
           <label class="field"><span>الأكاديمية</span><input name="academy" placeholder="مثال: أكاديمية النور" autocomplete="off"></label>
         </div>
+        <label class="field"><span>سعر الحصة (ج.م) — اختياري</span><input name="price" type="number" inputmode="numeric" min="0" placeholder="0"></label>
         <button class="btn block" type="submit">إضافة طالب</button>
       </form>
     </div>
     <div id="academies" class="chips" style="margin:4px 2px 6px"></div>
     <div class="card flat" id="stu-list"></div>
-    <div class="sec"><h2>آخر الحصص</h2><span class="meta" id="stu-lessons-meta"></span></div>
-    <div class="card flat" id="stu-lessons"></div>
-    <p class="hint">كل حصة بتتسجل على الطالب بتاريخها، ومجموع الشهر هو مجموع حصص الطلاب — الرقمين بيتحسبوا من نفس السجل.</p>
+
+    <div class="sec"><h2>جدول الحصص</h2><span class="meta" id="tbl-meta"></span></div>
+    <div class="card">
+      <form class="form" id="lesson-form">
+        <input type="hidden" name="lid" value="">
+        <div class="form-inline">
+          <label class="field"><span>التاريخ</span><input name="date" type="date" required></label>
+          <label class="field"><span>الوقت</span><input name="time" type="time"></label>
+        </div>
+        <div class="form-inline">
+          <label class="field"><span>الطالب</span><select name="student" id="lesson-student"></select></label>
+          <label class="field"><span>المدة</span>
+            <select name="min">
+              <option value="30">نص ساعة</option>
+              <option value="45">٤٥ دقيقة</option>
+              <option value="60" selected>ساعة</option>
+              <option value="90">ساعة ونص</option>
+              <option value="120">ساعتين</option>
+            </select>
+          </label>
+        </div>
+        <label class="field"><span>الموضوع اللي اتدّرس</span><input name="topic" placeholder="مثال: الحركات — الفتحة والضمة" autocomplete="off"></label>
+        <div class="form-inline">
+          <label class="field"><span>السعر</span><input name="price" type="number" inputmode="numeric" min="0" placeholder="0"></label>
+          <label class="field"><span>المدفوع</span><input name="paid" type="number" inputmode="numeric" min="0" placeholder="0"></label>
+        </div>
+        <button class="btn block" type="submit" id="lesson-submit">أضف الحصة</button>
+        <button class="btn block ghost" type="button" id="lesson-cancel" hidden>إلغاء التعديل</button>
+      </form>
+    </div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <div class="tblwrap" id="tbl-wrap"></div>
+    </div>
+    <div class="totals" id="tbl-totals"></div>
+
+    <div class="sec"><h2>المواعيد</h2><span class="meta" id="appt-meta"></span></div>
+    <div class="card">
+      <form class="form" id="appt-form">
+        <div class="form-inline">
+          <label class="field"><span>التاريخ</span><input name="date" type="date" required></label>
+          <label class="field"><span>الوقت</span><input name="time" type="time" required></label>
+        </div>
+        <label class="field"><span>الطالب</span><select name="student" id="appt-student"></select></label>
+        <button class="btn block ghost" type="submit">أضف موعد</button>
+      </form>
+    </div>
+
+    <div class="sec"><h2>المواعيد الجاية</h2><span class="meta" id="appt-up-meta"></span></div>
+    <div class="card flat" id="appt-up"></div>
+
+    <div class="sec"><h2>المواعيد اللي فاتت</h2><span class="meta" id="appt-past-meta"></span></div>
+    <div class="card flat" id="appt-past"></div>
+    <p class="hint">كل صف في الجدول حصة اتسجلت. المواعيد اللي جاية بتظهر فوق، ولما تدوس «حصلت» بتتحول لحصة في الجدول لوحدها.</p>
   </section>
 
   <!-- العبادة -->
