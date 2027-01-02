@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  var BUILD = '1.4';
+  var BUILD = '1.5';
   var KEY = 'daftar.v1';
   var $ = function (id) { return document.getElementById(id); };
   function fld(f, n) { return f.querySelector('[name="' + n + '"]'); }
@@ -240,8 +240,9 @@
   function renderDayChips() {
     ['appt-days', 'lesson-days'].forEach(function (id) {
       var box = $(id); if (!box) return;
-      box.innerHTML = DAYS.map(function (n, i) {
-        return '<button type="button" class="chip" data-wd="' + i + '">' + n + '</button>';
+      var order = [6, 0, 1, 2, 3, 4, 5];
+      box.innerHTML = order.map(function (i) {
+        return '<button type="button" class="chip" data-wd="' + i + '">' + DAYS[i] + '</button>';
       }).join('');
     });
   }
@@ -1093,6 +1094,7 @@
   renderAll();
   show('home');
   fld($('lesson-form'),'date').value = dkey();
+  fld($('appt-form'),'date').value = dkey();
   fld($('lesson-form'),'cur').value = curOf(stuById(fld($('lesson-form'),'student').value));
   fld($('lesson-form'),'time').value = fmtTime(nowMin());
 

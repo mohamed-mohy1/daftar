@@ -1,4 +1,4 @@
-var CACHE = 'daftar-v8';
+var CACHE = 'daftar-v9';
 var FILES = ['./', './index.html', './app.css', './app.js', './manifest.webmanifest',
   './cairo-ar.woff2', './cairo-latin.woff2', './icon-192.png', './icon-512.png'];
 
